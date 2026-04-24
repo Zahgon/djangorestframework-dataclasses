@@ -30,26 +30,12 @@ class EnumField(ChoiceField):
         super(EnumField, self).__init__(**kwargs)
 
     def to_internal_value(self, data):
-        try:
-            if self.by_name:
-                return self.enum_class[data]
-            else:
-                return self.enum_class(data)
-        except (KeyError, ValueError):
-            self.fail('invalid_choice', input=data)
+        pass
 
     def to_representation(self, value):
         # Some external libraries expect to be able to call to_representation() with the key from the choices
         # array, which seems at least somewhat reasonable. See #40.
-        if not isinstance(value, self.enum_class):
-            if value in self.choices:
-                return value
-            self.fail('invalid_choice', input=value)
-
-        if self.by_name:
-            return value.name
-        else:
-            return value.value
+        pass
 
 
 class IterableField(ListField):
@@ -58,7 +44,7 @@ class IterableField(ListField):
         super(IterableField, self).__init__(**kwargs)
 
     def to_internal_value(self, value):
-        return self.container(super(IterableField, self).to_internal_value(value))
+        pass
 
 
 class MappingField(DictField):
@@ -67,7 +53,7 @@ class MappingField(DictField):
         super(MappingField, self).__init__(**kwargs)
 
     def to_internal_value(self, value):
-        return self.container(super(MappingField, self).to_internal_value(value))
+        pass
 
 
 class UnionField(Field, Generic[T]):
@@ -103,40 +89,10 @@ class UnionField(Field, Generic[T]):
             self.type_mapping[tp] = discriminator
 
     def get_discriminator(self, tp: type) -> str:
-        return tp.__name__
+        pass
 
     def to_representation(self, data: T) -> Dict[str, Any]:
-        discriminator = field_utils.lookup_type_in_mapping(self.type_mapping, type(data))
-        field = self.child_fields[discriminator]
-
-        ret = field.to_representation(data)
-        if self.nest_value:
-            ret = {self.value_field_name: ret}
-        elif not isinstance(ret, collections.abc.Mapping):
-            raise ImproperlyConfigured(
-                'Representation for `{type}` value of `{serializer}.{field}` is not a mapping, which prohibits '
-                'insertion of discriminator field. Either enable `nest_value` on the `UnionField`, or change the '
-                '`{type}` field to one that returns a mapping.'.format(
-                    type=type(data).__name__,
-                    serializer=self.parent.__class__.__name__,
-                    field=self.field_name,
-                )
-            )
-
-        ret[self.discriminator_field_name] = discriminator
-        return ret
+        pass
 
     def to_internal_value(self, data: Dict[str, Any]) -> T:
-        if self.discriminator_field_name not in data:
-            raise ValidationError({self.discriminator_field_name: 'Discriminator field must be present.'})
-        discriminator = data[self.discriminator_field_name]
-        if discriminator not in self.child_fields:
-            raise ValidationError({self.discriminator_field_name: 'Not a valid type.'})
-        field = self.child_fields[discriminator]
-
-        if self.nest_value:
-            if self.value_field_name not in data:
-                raise ValidationError({self.value_field_name: 'This field is required.'})
-            data = data[self.value_field_name]
-
-        return field.to_internal_value(data)
+        pass

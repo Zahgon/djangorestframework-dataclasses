@@ -38,10 +38,10 @@ if sys.version_info >= (3, 8):
 else:
     # This is only for Python 3.7, so we don't have to worry about typing._BaseGenericAlias
     def get_origin(tp: type) -> type:
-        return tp.__origin__ if isinstance(tp, typing._GenericAlias) else None
+        pass
 
     def get_args(tp: type) -> typing.Tuple:
-        return tp.__args__ if isinstance(tp, typing._GenericAlias) else ()
+        pass
 
 # Some implementation notes:
 # * We detect if types are a generic by whether their origin is not None.
@@ -56,27 +56,7 @@ def get_resolved_type_hints(tp: type) -> typing.Dict[str, type]:
     Resolving the type hints means converting any stringified type hint into an actual type object. These can come from
     either forward references (PEP 484), or postponed evaluation (PEP 563).
     """
-    # typing.get_type_hints() does the heavy lifting for us, except:
-    # - when using PEP 585 generic types that contain a stringified type hint, on Python 3.9 and 3.10. See
-    #   https://bugs.python.org/issue41370. Only references to objects in the global namespace are supported here.
-    # - when using PEP 695 type aliases
-    def _resolve_type(context_type: type, resolve_type: typing.Union[str, type]) -> type:
-        if isinstance(resolve_type, str):
-            globalsns = sys.modules[context_type.__module__].__dict__
-            return globalsns.get(resolve_type, resolve_type)
-        else:
-            return _resolve_type_hint(context_type, resolve_type)
-
-    def _resolve_type_hint(context_type: type, resolve_type: type) -> type:
-        if hasattr(types, 'GenericAlias') and isinstance(resolve_type, types.GenericAlias):
-            args = tuple(_resolve_type(context_type, arg) for arg in resolve_type.__args__)
-            return typing.cast(type, types.GenericAlias(resolve_type.__origin__, args))
-        elif hasattr(typing, 'TypeAliasType') and isinstance(resolve_type, typing.TypeAliasType):
-            return _resolve_type_hint(context_type, resolve_type.__value__)
-        else:
-            return resolve_type
-
-    return {k: _resolve_type_hint(tp, v) for k, v in typing.get_type_hints(tp).items()}
+    pass
 
 
 def is_iterable_type(tp: type) -> bool:
@@ -95,13 +75,7 @@ def is_iterable_type(tp: type) -> bool:
         Generator[str, int, int]
 
     """
-    # Iterables are a generic with an origin that is a subclass of Iterable.
-    origin = get_origin(tp)
-    return (
-        origin is not None and
-        isinstance(origin, type) and
-        issubclass(origin, collections.abc.Iterable)
-    )
+    pass
 
 
 def get_container_type(tp: type) -> typing.Optional[type]:
@@ -115,18 +89,14 @@ def get_container_type(tp: type) -> typing.Optional[type]:
         Dict[str, int] -> dict
 
     """
-    return get_origin(tp)
+    pass
 
 
 def get_iterable_element_type(tp: type) -> type:
     """
     Get the type of elements in an iterable.
     """
-    if not is_iterable_type(tp):
-        raise ValueError('get_iterable_element_type() called with non-iterable type.')
-
-    args = get_args(tp)
-    return args[0] if len(args) > 0 else typing.Any  # type: ignore
+    pass
 
 
 def is_mapping_type(tp: type) -> bool:
@@ -139,24 +109,14 @@ def is_mapping_type(tp: type) -> bool:
         Dict[str, int]
 
     """
-    # Mappings are a generic with an origin that is a subclass of Mapping.
-    origin = get_origin(tp)
-    return (
-        origin is not None and
-        isinstance(origin, type) and
-        issubclass(origin, collections.abc.Mapping)
-    )
+    pass
 
 
 def get_mapping_value_type(tp: type) -> type:
     """
     Get the type of values in a mapping.
     """
-    if not is_mapping_type(tp):
-        raise ValueError('get_mapping_value_type() called with non-mapping type.')
-
-    args = get_args(tp)
-    return args[1] if len(args) == 2 else typing.Any  # type: ignore
+    pass
 
 
 def is_optional_type(tp: type) -> bool:
@@ -170,132 +130,67 @@ def is_optional_type(tp: type) -> bool:
         Literal[0, None]
 
     """
-    # Optional types are:
-    # * a generic
-    # * with an origin of typing.Union (typing.Optional[int] reduces to typing.Union[int, None] at constructor time)
-    # * with at least one argument that is NoneType
-    # * and at least one argument that isn't NoneType
-    # except for Literals (sigh), which are just regular Literals with None as an allowed value.
-    origin = get_origin(tp)
-    args = get_args(tp)
-    none_type = type(None)
-    return (
-        origin is not None and
-        origin in UNION_TYPES and
-        any(argument_type is none_type for argument_type in args) and
-        any(argument_type is not none_type for argument_type in args)
-    ) or (
-        is_literal_type(tp) and
-        None in get_literal_choices(tp)
-    )
+    pass
 
 
 def get_optional_type(tp: type) -> type:
     """
     Get the type that is made optional.
     """
-    if not is_optional_type(tp):
-        raise ValueError('get_optional_type() called with non-optional type.')
-
-    if is_literal_type(tp):
-        # Note that this doesn't remove `None` as a valid choice, but that's not a problem so far.
-        return tp
-
-    remaining_arguments = tuple(arg for arg in get_args(tp) if arg is not type(None))
-    if len(remaining_arguments) == 1:
-        return remaining_arguments[0]
-    elif hasattr(types, 'UnionType') and isinstance(tp, types.UnionType):
-        # The types in the `types` module can't be instantiated in a generic way. Luckily only types.UnionType is
-        # relevant here, so handle it directly.
-        return typing.Union[remaining_arguments]  # type: ignore
-    else:
-        return get_origin(tp)[remaining_arguments]  # type: ignore
+    pass
 
 
 def is_union_type(tp: type) -> bool:
     """
     Test if the given type is a union type type.
     """
-    # Exclude unions of a single type with None, as they're considered optional types instead.
-    none_type = type(None)
-    return (
-        get_origin(tp) in UNION_TYPES and
-        sum(1 for member_type in get_args(tp) if member_type is not none_type) >= 2
-    )
+    pass
 
 
 def get_union_choices(tp: type) -> typing.List[type]:
     """
     Get the possible values for a union type.
     """
-    if not is_union_type(tp):
-        raise ValueError('get_union_choices() called with non-union type.')
-
-    none_type = type(None)
-    return [tp for tp in get_args(tp) if tp is not none_type]
+    pass
 
 
 def is_literal_type(tp: type) -> bool:
     """
     Test if the given type is a literal expression.
     """
-    # Stolen from typing_inspect
-    origin = get_origin(tp)
-    return tp is Literal or origin is Literal
+    pass
 
 
 def get_literal_choices(tp: type) -> typing.List[typing.Union[str, bytes, int, bool, None]]:
     """
     Get the possible values for a literal type.
     """
-    if not is_literal_type(tp):
-        raise ValueError('get_literal_choices() called with non-literal type.')
-
-    # A Literal type may contain other Literals, so need to unnest those. This doesn't happen automatically like it
-    # happens for Unions. For more details, see
-    # https://www.python.org/dev/peps/pep-0586/#legal-parameters-for-literal-at-type-check-time
-    values = []
-    for value in get_args(tp):
-        if is_literal_type(value):
-            values.extend(get_literal_choices(value))
-        else:
-            values.append(value)
-    return values
+    pass
 
 
 def is_final_type(tp: type) -> bool:
     """
     Test if the given type is a final type.
     """
-    return tp is Final or get_origin(tp) is Final
+    pass
 
 
 def get_final_type(tp: type) -> type:
     """
     Get the type that is made final.
     """
-    if not is_final_type(tp):
-        raise ValueError('get_final_type() called with non-final type.')
-
-    args = get_args(tp)
-    return args[0] if len(args) > 0 else typing.Any  # type: ignore
+    pass
 
 
 def is_type_variable(tp: type) -> bool:
     """
     Test if the given type is a variable type.
     """
-    return isinstance(tp, typing.TypeVar)
+    pass
 
 
 def get_type_variable_substitution(tp: type) -> type:
     """
     Get the substitute for a variable type.
     """
-    assert isinstance(tp, typing.TypeVar)
-
-    if len(tp.__constraints__) > 0:
-        return typing.Union[tp.__constraints__]  # type: ignore
-    if tp.__bound__ is not None:
-        return tp.__bound__
-    return typing.Any  # type: ignore
+    pass
